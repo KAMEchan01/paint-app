@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KAMEchan's Paint - HTML Canvas ペイントアプリ</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f0f0f0;
+            display: flex;
+            height: 100vh;
+        }
+
+        .sidebar {
+            width: 250px;
+            background-color: #2c3e50;
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .sidebar h1 {
+            font-size: 18px;
+            margin-bottom: 20px;
+            text-align: center;
+            color: #ecf0f1;
+        }
+
+        .tool-section {
+            margin-bottom: 25px;
+        }
+
+        .tool-section h2 {
+            font-size: 14px;
+            margin-bottom: 10px;
+            color: #bdc3c7;
+            border-bottom: 1px solid #34495e;
+            padding-bottom: 5px;
+        }
+
+        .tool-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .tool-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .tool-btn.active {
+            background-color: #3498db;
+            color: white;
+        }
+
+        .tool-btn:not(.active) {
+            background-color: #7f8c8d;
+            color: white;
+        }
+
+        .tool-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        .control-group label {
+            display: block;
+            font-size: 12px;
+            margin-bottom: 5px;
+            color: #bdc3c7;
+        }
+
+        .slider {
+            width: 100%;
+            -webkit-appearance: none;
+            height: 6px;
+            border-radius: 3px;
+            background: #34495e;
+            outline: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #3498db;
+            cursor: pointer;
+        }
+
+        .slider::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #3498db;
+            cursor: pointer;
+            border: none;
+        }
+
+        .value-display {
+            font-size: 11px;
+            color: #95a5a6;
+            text-align: right;
+        }
+
+        #colorPicker {
+            width: 100%;
+            height: 40px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .action-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .action-btn {
+            padding: 12px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .clear-btn {
+            background-color: #e74c3c;
+            color: white;
+        }
+
+        .clear-btn:hover {
+            background-color: #c0392b;
+            transform: translateY(-2px);
+        }
+
+        .download-btn {
+            background-color: #27ae60;
+            color: white;
+        }
+
+        .download-btn:hover {
+            background-color: #229954;
+            transform: translateY(-2px);
+        }
+
+        .canvas-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        #paintCanvas {
+            border: 2px solid #34495e;
+            border-radius: 8px;
+            background-color: white;
+            cursor: crosshair;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        #paintCanvas.eraser-mode {
+            cursor: grab;
+        }
+
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <h1>KAMEchan's Paint</h1>
+        
+
+        <div class="tool-section">
+            <h2>ツール選択</h2>
+            <div class="tool-buttons">
+                <button type="button" class="tool-btn active" id="penTool">🖊️ ペン</button>
+                <button type="button" class="tool-btn" id="eraserTool">🗑️ 消しゴム</button>
+            </div>
+        </div>
+
+        <div class="tool-section">
+            <h2>ペン設定</h2>
+            <div class="control-group">
+                <label for="lineWidth">線の太さ</label>
+                <input type="range" id="lineWidth" class="slider" min="1" max="20" value="3">
+                <div class="value-display"><span id="lineWidthValue">3</span>px</div>
+            </div>
+            <div class="control-group">
+                <label for="colorPicker">色</label>
+                <input type="color" id="colorPicker" value="#000000">
+            </div>
+        </div>
+
+        <div class="tool-section">
+            <h2>消しゴム設定</h2>
+            <div class="control-group">
+                <label for="eraserSize">消しゴムサイズ</label>
+                <input type="range" id="eraserSize" class="slider" min="5" max="50" value="20">
+                <div class="value-display"><span id="eraserSizeValue">20</span>px</div>
+            </div>
+        </div>
+
+        <div class="tool-section">
+            <h2>アクション</h2>
+            <div class="action-buttons">
+                <button type="button" class="action-btn clear-btn" id="clearCanvas">🗑️ 全消去</button>
+                <button type="button" class="action-btn download-btn" id="downloadBtn">📥 PNG保存</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="canvas-container">
+        <canvas id="paintCanvas" width="800" height="800"></canvas>
+    </div>
+
+    <script>
+        class PaintApp {
+            constructor() {
+                this.canvas = document.getElementById('paintCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.isDrawing = false;
+                this.currentTool = 'pen';
+                this.lineWidth = 3;
+                this.color = '#000000';
+                this.eraserSize = 20;
+                
+                this.setupEventListeners();
+                this.updateUI();
+            }
+
+            setupEventListeners() {
+                // ツール選択
+                document.getElementById('penTool').addEventListener('click', () => this.selectTool('pen'));
+                document.getElementById('eraserTool').addEventListener('click', () => this.selectTool('eraser'));
+
+                // 設定変更
+                document.getElementById('lineWidth').addEventListener('input', (e) => {
+                    this.lineWidth = e.target.value;
+                    document.getElementById('lineWidthValue').textContent = e.target.value;
+                });
+
+                document.getElementById('colorPicker').addEventListener('change', (e) => {
+                    this.color = e.target.value;
+                });
+
+                document.getElementById('eraserSize').addEventListener('input', (e) => {
+                    this.eraserSize = e.target.value;
+                    document.getElementById('eraserSizeValue').textContent = e.target.value;
+                });
+
+                // アクションボタン
+                document.getElementById('clearCanvas').addEventListener('click', () => this.clearCanvas());
+                document.getElementById('downloadBtn').addEventListener('click', () => this.downloadCanvas());
+
+                // キャンバス描画イベント
+                this.canvas.addEventListener('mousedown', (e) => this.startDrawing(e));
+                this.canvas.addEventListener('mousemove', (e) => this.draw(e));
+                this.canvas.addEventListener('mouseup', () => this.stopDrawing());
+                this.canvas.addEventListener('mouseout', () => this.stopDrawing());
+
+                // タッチイベント（モバイル対応）
+                this.canvas.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    const touch = e.touches[0];
+                    const mouseEvent = new MouseEvent('mousedown', {
+                        clientX: touch.clientX,
+                        clientY: touch.clientY
+                    });
+                    this.canvas.dispatchEvent(mouseEvent);
+                });
+
+                this.canvas.addEventListener('touchmove', (e) => {
+                    e.preventDefault();
+                    const touch = e.touches[0];
+                    const mouseEvent = new MouseEvent('mousemove', {
+                        clientX: touch.clientX,
+                        clientY: touch.clientY
+                    });
+                    this.canvas.dispatchEvent(mouseEvent);
+                });
+
+                this.canvas.addEventListener('touchend', (e) => {
+                    e.preventDefault();
+                    const mouseEvent = new MouseEvent('mouseup', {});
+                    this.canvas.dispatchEvent(mouseEvent);
+                });
+            }
+
+            selectTool(tool) {
+                this.currentTool = tool;
+                this.updateUI();
+            }
+
+            updateUI() {
+                // ツールボタンの状態更新
+                document.querySelectorAll('.tool-btn').forEach(btn => btn.classList.remove('active'));
+                if (this.currentTool === 'pen') {
+                    document.getElementById('penTool').classList.add('active');
+                    this.canvas.className = '';
+                } else {
+                    document.getElementById('eraserTool').classList.add('active');
+                    this.canvas.className = 'eraser-mode';
+                }
+            }
+
+            getMousePos(e) {
+                const rect = this.canvas.getBoundingClientRect();
+                return {
+                    x: e.clientX - rect.left,
+                    y: e.clientY - rect.top
+                };
+            }
+
+            startDrawing(e) {
+                this.isDrawing = true;
+                const pos = this.getMousePos(e);
+                
+                this.ctx.beginPath();
+                this.ctx.moveTo(pos.x, pos.y);
+                
+                if (this.currentTool === 'pen') {
+                    this.ctx.globalCompositeOperation = 'source-over';
+                    this.ctx.strokeStyle = this.color;
+                    this.ctx.lineWidth = this.lineWidth;
+                } else {
+                    this.ctx.globalCompositeOperation = 'destination-out';
+                    this.ctx.lineWidth = this.eraserSize;
+                }
+                
+                this.ctx.lineCap = 'round';
+                this.ctx.lineJoin = 'round';
+            }
+
+            draw(e) {
+                if (!this.isDrawing) return;
+                
+                const pos = this.getMousePos(e);
+                this.ctx.lineTo(pos.x, pos.y);
+                this.ctx.stroke();
+            }
+
+            stopDrawing() {
+                if (this.isDrawing) {
+                    this.isDrawing = false;
+                    this.ctx.beginPath();
+                }
+            }
+
+            clearCanvas() {
+                if (confirm('キャンバスを全消去しますか？')) {
+                    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                }
+            }
+
+            downloadCanvas() {
+                const link = document.createElement('a');
+                const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+                link.download = `paint-${timestamp}.png`;
+                link.href = this.canvas.toDataURL('image/png');
+                link.click();
+            }
+        }
+
+        // アプリケーション初期化
+        window.addEventListener('DOMContentLoaded', () => {
+            new PaintApp();
+        });
+    </script>
+</body>
+</html>
